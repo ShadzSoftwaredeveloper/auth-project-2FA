@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Registration</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container {
+            max-width: 500px;
+            margin-top: 50px;
+        }
+        .card {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-radius: 10px;
+            border: none;
+        }
+        .card-header {
+            background-color: #0d6efd;
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            text-align: center;
+            padding: 15px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .password-strength {
+            height: 5px;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            display: flex;
+        }
+        .strength-section {
+            flex: 1;
+            height: 100%;
+            margin-right: 2px;
+            background-color: #e9ecef;
+        }
+        .requirements {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+        .requirement {
+            margin-bottom: 5px;
+        }
+        .valid {
+            color: #198754;
+        }
+        .invalid {
+            color: #dc3545;
+        }
+        .alert {
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <h3>Create Account</h3>
+                <p class="mb-0">Join our secure platform</p>
+            </div>
+            <div class="card-body">
+                <div id="errorAlert" class="alert alert-danger" role="alert"></div>
+                <div id="successAlert" class="alert alert-success" role="alert"></div>
+                
+                <form id="registrationForm">
+                    <div class="form-group">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                        <div class="form-text">Must be 3-20 characters (letters, numbers, underscores)</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email" class="form-label">Email address</label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                        <div class="form-text">We'll never share your email with anyone else.</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                        <div class="password-strength">
+                            <div class="strength-section" id="strength-1"></div>
+                            <div class="strength-section" id="strength-2"></div>
+                            <div class="strength-section" id="strength-3"></div>
+                            <div class="strength-section" id="strength-4"></div>
+                        </div>
+                        
+                        <div class="requirements">
+                            <div class="requirement" id="length-req">At least 8 characters</div>
+                            <!-- <div class="requirement" id="lowercase-req">Contains lowercase letters</div>
+                            <div class="requirement" id="uppercase-req">Contains uppercase letters</div>
+                            <div class="requirement" id="number-req">Contains numbers</div>
+                            <div class="requirement" id="special-req">Contains special characters</div> -->
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confirmPassword" class="form-label">Confirm Password</label>
+                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" required>
+                        <div class="form-text" id="passwordMatchText">Passwords must match</div>
+                    </div>
+                    
+                    <div class="form-group form-check">
+                        <input type="checkbox" class="form-check-input" id="terms" name="terms" required>
+                        <label class="form-check-label" for="terms">I agree to the Terms and Conditions</label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100" id="submitBtn">Create Account</button>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <p>Already have an account? <a href="/login">Sign in</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('registrationForm');
+            const passwordInput = document.getElementById('password');
+            const confirmInput = document.getElementById('confirmPassword');
+            const passwordMatchText = document.getElementById('passwordMatchText');
+            const strengthSections = [
+                document.getElementById('strength-1'),
+                document.getElementById('strength-2'),
+                document.getElementById('strength-3'),
+                document.getElementById('strength-4')
+            ];
+            const requirements = {
+                length: document.getElementById('length-req'),
+                lowercase: document.getElementById('lowercase-req'),
+                uppercase: document.getElementById('uppercase-req'),
+                number: document.getElementById('number-req'),
+                special: document.getElementById('special-req')
+            };
+            const errorAlert = document.getElementById('errorAlert');
+            const successAlert = document.getElementById('successAlert');
+            
+            // Password strength checker
+            passwordInput.addEventListener('input', function() {
+                const password = passwordInput.value;
+                checkPasswordStrength(password);
+                checkPasswordMatch();
+            });
+            
+            confirmInput.addEventListener('input', checkPasswordMatch);
+            
+            function checkPasswordMatch() {
+                if (passwordInput.value !== confirmInput.value) {
+                    passwordMatchText.className = 'form-text text-danger';
+                    passwordMatchText.textContent = 'Passwords do not match';
+                    return false;
+                } else {
+                    passwordMatchText.className = 'form-text text-success';
+                    passwordMatchText.textContent = 'Passwords match';
+                    return true;
+                }
+            }
+            
+            function checkPasswordStrength(password) {
+                // Reset strength indicators
+                strengthSections.forEach(section => {
+                    section.style.backgroundColor = '#e9ecef';
+                });
+                
+                // Check requirements
+                const hasLength = password.length >= 8;
+                const hasLowercase = /[a-z]/.test(password);
+                const hasUppercase = /[A-Z]/.test(password);
+                const hasNumber = /[0-9]/.test(password);
+                const hasSpecial = /[^A-Za-z0-9]/.test(password);
+                
+                // Update requirement indicators
+                requirements.length.className = hasLength ? 'requirement valid' : 'requirement invalid';
+                requirements.lowercase.className = hasLowercase ? 'requirement valid' : 'requirement invalid';
+                requirements.uppercase.className = hasUppercase ? 'requirement valid' : 'requirement invalid';
+                requirements.number.className = hasNumber ? 'requirement valid' : 'requirement invalid';
+                requirements.special.className = hasSpecial ? 'requirement valid' : 'requirement invalid';
+                
+                // Calculate strength score
+                let strength = 0;
+                if (hasLength) strength++;
+                if (hasLowercase) strength++;
+                if (hasUppercase) strength++;
+                if (hasNumber) strength++;
+                if (hasSpecial) strength++;
+                
+                // Visual strength indicator
+                let strengthColor;
+                if (strength <= 2) {
+                    strengthColor = '#dc3545'; // Weak - red
+                } else if (strength === 3) {
+                    strengthColor = '#fd7e14'; // Medium - orange
+                } else if (strength === 4) {
+                    strengthColor = '#ffc107'; // Good - yellow
+                } else {
+                    strengthColor = '#198754'; // Strong - green
+                }
+                
+                for (let i = 0; i < strength; i++) {
+                    if (i < strengthSections.length) {
+                        strengthSections[i].style.backgroundColor = strengthColor;
+                    }
+                }
+                
+                return strength;
+            }
+            
+            // Form submission
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                // Hide previous alerts
+                errorAlert.style.display = 'none';
+                successAlert.style.display = 'none';
+                
+                // Validate form
+                if (!checkPasswordMatch()) {
+                    showError('Passwords do not match');
+                    return;
+                }
+                
+                const passwordStrength = checkPasswordStrength(passwordInput.value);
+                if (passwordStrength < 3) {
+                    showError('Please choose a stronger password');
+                    return;
+                }
+                
+                // Client-side validation for username
+                const username = document.getElementById('username').value;
+                if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+                    showError('Username must be 3-20 characters and can only contain letters, numbers, and underscores');
+                    return;
+                }
+                
+                // Prepare form data
+                const formData = new FormData(form);
+                const data = {
+                    username: formData.get('username'),
+                    email: formData.get('email'),
+                    password: formData.get('password')
+                };
+                
+                // Disable submit button to prevent double submission
+                const submitBtn = document.getElementById('submitBtn');
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Creating Account...';
+                
+                try {
+                    const response = await fetch('/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (response.ok) {
+                        showSuccess('Account created successfully! Redirecting to login...');
+                        setTimeout(() => {
+                            window.location.href = '/login';
+                        }, 2000);
+                    } else {
+                        showError(result.error);
+                    }
+                } catch (error) {
+                    showError('Network error. Please try again.');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Create Account';
+                }
+            });
+            
+            function showError(message) {
+                errorAlert.textContent = message;
+                errorAlert.style.display = 'block';
+            }
+            
+            function showSuccess(message) {
+                successAlert.textContent = message;
+                successAlert.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
